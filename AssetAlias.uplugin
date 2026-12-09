@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "Version": 6,
+  "VersionName": "1.2.3-Argos",
+  "FriendlyName": "Asset Alias",
+  "Description": "Bilingual Chinese asset aliases with optional, separately installed offline Argos runtime.",
+  "Category": "Editor",
+  "CanContainContent": false,
+  "IsBetaVersion": true,
+  "Modules": [
+    {
+      "Name": "AssetAliasEditor",
+      "Type": "EditorNoCommandlet",
+      "LoadingPhase": "PostEngineInit"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "石头": "Stone",
+  "巨型": "Large",
+  "小型": "Small",
+  "木头": "Wood",
+  "篝火": "Bonfire",
+  "房屋": "Building",
+  "墙": "Wall",
+  "地面": "Ground",
+  "材质": "Material",
+  "纹理": "Texture",
+  "角色": "Character",
+  "武器": "Weapon",
+  "道具": "Prop",
+  "环境": "Environment",
+  "苹果": "Apple",
+  "香蕉": "Banana",
+  "监控": "Surveillance",
+  "蓝图": "Blueprint",
+  "插画": "Illustration"
+}
