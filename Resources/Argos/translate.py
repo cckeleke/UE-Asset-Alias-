@@ -52,7 +52,30 @@ def translate(request, store):
         archive = Path(request['archive'])
         installed = store / 'Installed'
         installed.mkdir(parents=True, exist_ok=True)
-        for source, target in [('en', 'zh'), ('zh', 'en')]:
+        pairs = [('en', 'zh'), ('zh', 'en')]
+        if archive.suffix.lower() == '.zip':
+            direction = request.get('direction')
+            selected = [pair for pair in pairs if direction in ('both', '-'.join(pair))]
+            if not selected:
+                raise ValueError('Select a model direction')
+            with ZipFile(archive) as bundle:
+                packages = {}
+                for source, target in selected:
+                    pattern = f'translate-{source}_{target}-*.argosmodel'
+                    matches = [entry for entry in bundle.infolist()
+                               if not entry.is_dir() and PurePosixPath(entry.filename).match(pattern)]
+                    if len(matches) != 1:
+                        raise ValueError(f'Expected one {source} → {target} model in the ZIP')
+                    packages[source, target] = matches[0]
+                with tempfile.TemporaryDirectory(dir=store) as stage:
+                    package = Path(stage) / 'model.argosmodel'
+                    for (source, target), entry in packages.items():
+                        with bundle.open(entry) as data, package.open('wb') as output:
+                            shutil.copyfileobj(data, output)
+                        if not install_model(package, installed / f'{source}-{target}', source, target):
+                            raise ValueError(f'Invalid {source} → {target} model metadata')
+            return {'translations': []}
+        for source, target in pairs:
             destination = installed / f'{source}-{target}'
             if install_model(archive, destination, source, target):
                 return {'translations': []}

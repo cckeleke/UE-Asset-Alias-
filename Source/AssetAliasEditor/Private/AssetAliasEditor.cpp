@@ -365,15 +365,35 @@ private:
                 FMessageDialog::Open(EAppMsgType::Ok, bInstalled ? LOCTEXT("ArgosRuntimeInstalled", "离线运行时已安装。现在可以安装所需的 Argos 模型。") : FText::FromString(Error));
             })));
         ToolsMenu.AddMenuEntry("AssetAliasInstallArgos", LOCTEXT("InstallArgos", "Asset Alias · 安装本地 Argos 模型…"),
-            LOCTEXT("InstallArgosTip", "从本地 .argosmodel 文件安装中英离线翻译模型。"), FSlateIcon(),
+            LOCTEXT("InstallArgosTip", "从模型 ZIP 或单个 .argosmodel 文件安装离线翻译模型。"), FSlateIcon(),
             FUIAction(FExecuteAction::CreateLambda([]
             {
                 auto* Desktop = FDesktopPlatformModule::Get();
                 TArray<FString> Files;
                 if (!Desktop || !Desktop->OpenFileDialog(FSlateApplication::Get().FindBestParentWindowHandleForDialogs(nullptr),
-                    TEXT("安装本地 Argos 模型"), FString(), FString(), TEXT("Argos 模型 (*.argosmodel)|*.argosmodel"), 0, Files) || Files.IsEmpty()) { return; }
+                    TEXT("安装本地 Argos 模型"), FString(), FString(), TEXT("Argos 模型 (*.zip;*.argosmodel)|*.zip;*.argosmodel"), 0, Files) || Files.IsEmpty()) { return; }
                 FString Error;
-                const bool bInstalled = AssetAliasArgos::InstallModel(Files[0], Error);
+                FString Direction;
+                if (FPaths::GetExtension(Files[0]).Equals(TEXT("zip"), ESearchCase::IgnoreCase))
+                {
+                    const TSharedRef<SCustomDialog> Dialog = SNew(SCustomDialog)
+                        .Title(LOCTEXT("ModelDirectionTitle", "选择要安装的翻译方向"))
+                        .Buttons({
+                            SCustomDialog::FButton(LOCTEXT("ModelEnglishToChinese", "英译中")),
+                            SCustomDialog::FButton(LOCTEXT("ModelChineseToEnglish", "中译英")),
+                            SCustomDialog::FButton(LOCTEXT("ModelBothDirections", "全部安装")),
+                            SCustomDialog::FButton(LOCTEXT("CancelModelInstall", "取消"))
+                        });
+                    const int32 Choice = Dialog->ShowModal();
+                    switch (Choice)
+                    {
+                        case 0: Direction = TEXT("en-zh"); break;
+                        case 1: Direction = TEXT("zh-en"); break;
+                        case 2: Direction = TEXT("both"); break;
+                        default: return;
+                    }
+                }
+                const bool bInstalled = AssetAliasArgos::InstallModel(Files[0], Error, Direction);
                 FMessageDialog::Open(EAppMsgType::Ok, bInstalled ? LOCTEXT("ArgosInstalled", "离线模型已安装，可直接使用翻译菜单。") : FText::FromString(Error));
             })));
         ToolsMenu.AddMenuEntry("AssetAliasScanNaming", LOCTEXT("ScanNaming", "Asset Alias · 扫描命名与重定向器"),

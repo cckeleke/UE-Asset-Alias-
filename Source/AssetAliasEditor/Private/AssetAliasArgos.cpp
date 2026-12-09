@@ -80,7 +80,7 @@ bool AssetAliasArgos::HasModel(const TCHAR* Source, const TCHAR* Target)
     return FPaths::FileExists(Model / TEXT("metadata.json")) && FPaths::FileExists(Model / TEXT("model/model.bin")) && FPaths::FileExists(Model / TEXT("sentencepiece.model"));
 }
 
-static bool RunArgos(const TCHAR* Source, const TCHAR* Target, const TArray<FString>& Texts, TArray<FString>& Translations, FString& Error, const FString& Archive = FString())
+static bool RunArgos(const TCHAR* Source, const TCHAR* Target, const TArray<FString>& Texts, TArray<FString>& Translations, FString& Error, const FString& Archive = FString(), const FString& Direction = FString())
 {
     if (!AssetAliasArgos::IsAvailable()) { Error = TEXT("缺少 Argos Windows 运行时，请先从工具菜单安装。"); return false; }
     const FString Plugin = GetPluginPath();
@@ -93,6 +93,7 @@ static bool RunArgos(const TCHAR* Source, const TCHAR* Target, const TArray<FStr
     ON_SCOPE_EXIT { Files.Delete(*RequestFile); Files.Delete(*ResultFile); };
     const auto Request = MakeShared<FJsonObject>();
     if (!Archive.IsEmpty()) { Request->SetStringField(TEXT("archive"), Archive); }
+    if (!Direction.IsEmpty()) { Request->SetStringField(TEXT("direction"), Direction); }
     Request->SetStringField(TEXT("source"), Source); Request->SetStringField(TEXT("target"), Target);
     TArray<TSharedPtr<FJsonValue>> Inputs; for (const FString& Text : Texts) Inputs.Add(MakeShared<FJsonValueString>(Text));
     Request->SetArrayField(TEXT("texts"), MoveTemp(Inputs));
@@ -112,4 +113,8 @@ static bool RunArgos(const TCHAR* Source, const TCHAR* Target, const TArray<FStr
     Translations.Reset();for(const auto& Output:*Outputs)Translations.Add(Output->AsString());return true;
 }
 bool AssetAliasArgos::Translate(const TCHAR* Source,const TCHAR* Target,const TArray<FString>& Texts,TArray<FString>& Translations,FString& Error){return RunArgos(Source,Target,Texts,Translations,Error);}
-bool AssetAliasArgos::InstallModel(const FString& Archive,FString& Error){TArray<FString> Output;return RunArgos(TEXT(""),TEXT(""),{},Output,Error,Archive);}
+bool AssetAliasArgos::InstallModel(const FString& Archive, FString& Error, const FString& Direction)
+{
+    TArray<FString> Output;
+    return RunArgos(TEXT(""), TEXT(""), {}, Output, Error, Archive, Direction);
+}
